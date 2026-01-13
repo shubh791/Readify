@@ -1,0 +1,185 @@
+<%- include("partials/header") %>
+
+<main class="container">
+
+  <!-- ================= SEARCH ================= -->
+  <section class="search-section">
+    <form method="GET" action="/" class="search-form">
+      <input
+        type="text"
+        name="q"
+        placeholder="Search by title or author..."
+        value="<%= query || '' %>"
+      />
+      <button type="submit">Search</button>
+    </form>
+  </section>
+
+  <!-- ================= ADD BOOK ================= -->
+  <section class="add-book">
+    <div class="add-header">
+      <h2>Add a Book</h2>
+      <button id="toggleAdd" class="add-toggle">+</button>
+    </div>
+
+    <form action="/add" method="POST" class="add-form hidden" id="addForm">
+      <input type="text" name="title" placeholder="Book title" required />
+
+      <div class="star-rating">
+        <span class="rating-label">Rating:</span>
+        <% for (let i = 5; i >= 1; i--) { %>
+          <input type="radio" id="star-<%= i %>" name="rating" value="<%= i %>">
+          <label for="star-<%= i %>">★</label>
+        <% } %>
+      </div>
+
+      <input type="date" name="read_date" />
+      <textarea name="notes" placeholder="Your notes..."></textarea>
+
+      <button type="submit">Add Book</button>
+    </form>
+  </section>
+
+  <!-- ================= STATS ================= -->
+  <section class="stats">
+    <div class="stat-card">
+      <h3>📚 Books</h3>
+      <p><%= stats.total_books %></p>
+    </div>
+
+    <div class="stat-card">
+      <h3>⭐ Avg Rating</h3>
+      <p><%= stats.avg_rating %></p>
+    </div>
+
+    <div class="stat-card">
+      <h3>🕒 Last Visit</h3>
+      <p><%= stats.last_visit %></p>
+    </div>
+
+    <div class="stat-card">
+      <h3>⏱️ Total Reading Time</h3>
+      <p><%= stats.total_reading_time %></p>
+    </div>
+  </section>
+
+  <!-- ================= SORT ================= -->
+  <form method="GET" action="/" class="sort-form">
+    <label>Sort by:</label>
+    <select name="sort" onchange="this.form.submit()">
+      <option value="new" <%= sort === "new" ? "selected" : "" %>>Newest</option>
+      <option value="high" <%= sort === "high" ? "selected" : "" %>>Highest Rating</option>
+      <option value="low" <%= sort === "low" ? "selected" : "" %>>Lowest Rating</option>
+    </select>
+  </form>
+
+  <!-- ================= BOOK LIST ================= -->
+  <section class="books">
+   <section class="books">
+  <h2 class="books-title">My Books</h2>
+
+
+    <% if (books.length === 0) { %>
+      <p class="empty">No books added yet 📖</p>
+    <% } %>
+
+    <div class="book-grid">
+      <% books.forEach(book => { %>
+        <div class="book-card">
+
+          <% if (book.cover_id) { %>
+            <img
+              src="https://covers.openlibrary.org/b/id/<%= book.cover_id %>-M.jpg"
+              alt="<%= book.title %>"
+            />
+          <% } else { %>
+            <div class="no-cover">No Cover</div>
+          <% } %>
+
+          <div class="book-info">
+            <h3><%= book.title %></h3>
+            <p class="author">✍️ <%= book.author %></p>
+
+           <div class="rating-display">
+  <span class="rating-text">
+    Rating: <%= book.rating ? book.rating + "/5" : "—" %>
+  </span>
+  <div class="stars">
+    <% for (let i = 1; i <= 5; i++) { %>
+      <span class="<%= i <= (book.rating || 0) ? 'star-filled' : 'star-empty' %>">★</span>
+    <% } %>
+  </div>
+</div>
+
+
+            <a href="/read/<%= book.id %>" class="read-btn">📖 Read Notes</a>
+
+            <button class="edit-btn" onclick="toggleEdit(<%= book.id %>)">✏️ Edit</button>
+
+            <!-- EDIT FORM -->
+           <div id="edit-wrap-<%= book.id %>" class="edit-wrap hidden">
+  <form action="/edit" method="POST" class="edit-form">
+    <input type="hidden" name="id" value="<%= book.id %>" />
+
+    <label class="edit-label">⭐ Update Rating</label>
+    <input
+      type="number"
+      name="rating"
+      min="1"
+      max="5"
+      value="<%= book.rating %>"
+      class="edit-input"
+    />
+
+    <label class="edit-label">📝 Your Notes</label>
+    <textarea
+      name="notes"
+      class="edit-textarea"
+      placeholder="Update your notes here..."><%= book.notes %></textarea>
+
+    <div class="edit-actions">
+      <button type="submit" class="save-btn">💾 Save</button>
+      <button
+        type="button"
+        class="cancel-btn"
+        onclick="toggleEdit(<%= book.id %>)">
+        Cancel
+      </button>
+    </div>
+  </form>
+</div>
+
+
+            <form action="/delete" method="POST">
+              <input type="hidden" name="id" value="<%= book.id %>">
+              <button class="delete-btn">🗑 Delete</button>
+            </form>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= SCRIPTS ================= -->
+<script>
+  const toggleBtn = document.getElementById("toggleAdd");
+  const addForm = document.getElementById("addForm");
+
+  toggleBtn.addEventListener("click", () => {
+    addForm.classList.toggle("hidden");
+    toggleBtn.textContent = toggleBtn.textContent === "+" ? "−" : "+";
+  });
+</script>
+<script>
+  function toggleEdit(id) {
+    const wrapper = document.getElementById("edit-wrap-" + id);
+    if (wrapper) {
+      wrapper.classList.toggle("hidden");
+    }
+  }
+</script>
+
+
+<%- include("partials/footer") %>
