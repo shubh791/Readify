@@ -2,38 +2,42 @@ import express from "express";
 import bodyParser from "body-parser";
 import pg from "pg";
 import axios from "axios";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
 
 /* ================= DB SETUP ================= */
+
 const db = new pg.Client({
-  user: "postgres",
-  host: "localhost",
-  database: "book_notes",
-  password: "postgres123",
-  port: 5432,
+  connectionString: process.env.DATABASE_URL,
 });
-db.connect();
+
+db.connect()
+  .then(() => console.log("Database Connected ✅"))
+  .catch((err) => console.log("DB Connection Error ❌", err));
 
 /* ================= MIDDLEWARE ================= */
+
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static("public"));
 app.set("view engine", "ejs");
 
 /* ================= HOME ================= */
+
 app.get("/", async (req, res) => {
   const query = req.query.q || "";
   const sort = req.query.sort || "new";
 
   try {
-    /* ---- SORT LOGIC ---- */
+
     let orderBy = "created_at DESC";
     if (sort === "high") orderBy = "rating DESC NULLS LAST";
     if (sort === "low") orderBy = "rating ASC NULLS LAST";
 
-    /* ---- BOOKS ---- */
     let booksQuery = `
       SELECT * FROM books
       ${query ? "WHERE title ILIKE $1 OR author ILIKE $1" : ""}
@@ -44,7 +48,6 @@ app.get("/", async (req, res) => {
       ? await db.query(booksQuery, [`%${query}%`])
       : await db.query(booksQuery);
 
-    /* ---- STATS ---- */
     const statsResult = await db.query(`
       SELECT
         COUNT(*) AS total_books,
@@ -59,7 +62,7 @@ app.get("/", async (req, res) => {
     res.render("index", {
       books: booksResult.rows,
       query,
-      sort, // ✅ VERY IMPORTANT
+      sort,
       stats: {
         total_books: statsResult.rows[0].total_books,
         avg_rating: statsResult.rows[0].avg_rating || "—",
@@ -69,9 +72,9 @@ app.get("/", async (req, res) => {
     });
 
   } catch (err) {
+
     console.log("HOME ROUTE ERROR:", err);
 
-    // 💡 Safe fallback render
     res.render("index", {
       books: [],
       query,
@@ -87,8 +90,10 @@ app.get("/", async (req, res) => {
 });
 
 /* ================= READ PAGE ================= */
+
 app.get("/read/:id", async (req, res) => {
   try {
+
     const result = await db.query(
       "SELECT * FROM books WHERE id = $1",
       [req.params.id]
@@ -97,6 +102,7 @@ app.get("/read/:id", async (req, res) => {
     if (!result.rows.length) return res.redirect("/");
 
     res.render("read", { book: result.rows[0] });
+
   } catch (err) {
     console.log("READ ERROR:", err);
     res.redirect("/");
@@ -104,17 +110,22 @@ app.get("/read/:id", async (req, res) => {
 });
 
 /* ================= SAVE READING TIME ================= */
+
 app.post("/save-time", async (req, res) => {
+
   const { bookId, seconds } = req.body;
 
   try {
+
     await db.query(
       `UPDATE books
        SET reading_time = reading_time + $1
        WHERE id = $2`,
       [seconds, bookId]
     );
+
     res.sendStatus(200);
+
   } catch (err) {
     console.log("SAVE TIME ERROR:", err);
     res.sendStatus(500);
@@ -122,10 +133,13 @@ app.post("/save-time", async (req, res) => {
 });
 
 /* ================= ADD BOOK ================= */
+
 app.post("/add", async (req, res) => {
+
   const { title, rating, notes, read_date } = req.body;
 
   try {
+
     const response = await axios.get(
       "https://openlibrary.org/search.json",
       { params: { q: title, limit: 1 } }
@@ -143,6 +157,7 @@ app.post("/add", async (req, res) => {
     );
 
     res.redirect("/");
+
   } catch (err) {
     console.log("ADD BOOK ERROR:", err);
     res.redirect("/");
@@ -150,17 +165,22 @@ app.post("/add", async (req, res) => {
 });
 
 /* ================= EDIT BOOK ================= */
+
 app.post("/edit", async (req, res) => {
+
   const { id, rating, notes } = req.body;
 
   try {
+
     await db.query(
       `UPDATE books
        SET rating = $1, notes = $2
        WHERE id = $3`,
       [rating || null, notes || null, id]
     );
+
     res.redirect("/");
+
   } catch (err) {
     console.log("EDIT ERROR:", err);
     res.redirect("/");
@@ -168,10 +188,14 @@ app.post("/edit", async (req, res) => {
 });
 
 /* ================= DELETE BOOK ================= */
+
 app.post("/delete", async (req, res) => {
+
   try {
+
     await db.query("DELETE FROM books WHERE id = $1", [req.body.id]);
     res.redirect("/");
+
   } catch (err) {
     console.log("DELETE ERROR:", err);
     res.redirect("/");
@@ -179,6 +203,7 @@ app.post("/delete", async (req, res) => {
 });
 
 /* ================= SERVER ================= */
+
 app.listen(port, () => {
-  console.log(`Server running on http://localhost:${port}`);
+  console.log("Server running on port " + port);
 });

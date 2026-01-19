@@ -149,3 +149,86 @@ reading-dashboard/
 ## ⚙️ Setup & Installation
 
 ### 1️⃣ Clone the Repository
+git clone https://github.com/shubh791/Readify.git
+cd readify
+
+
+### 2️⃣ Install Dependencies
+
+npm install
+
+
+### 3️⃣ Setup PostgreSQL Database
+
+Create database:
+
+CREATE DATABASE book_notes;
+
+create table;
+CREATE TABLE books (
+id SERIAL PRIMARY KEY,
+title TEXT,
+author TEXT,
+cover_id TEXT,
+rating INT,
+notes TEXT,
+read_date DATE,
+reading_time INT DEFAULT 0,
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+
+### 4️⃣ Configure Database (index.js)
+const db = new pg.Client({
+user: "postgres",
+host: "localhost",
+database: "book_notes",
+password: "your_password",
+port: 5432,
+});
+
+
+### 5️⃣ Run the App
+nodemon index.js
+
+open in browser:
+http://localhost:3000
+
+
+---
+
+## 📱 Responsive Design
+
+- Desktop – Grid layout
+- Tablet – Two-column layout
+- Mobile – Single column, touch-friendly
+- No overflow or broken UI
+
+---
+
+## 🎯 Future Enhancements
+
+- User authentication (login / signup)
+- Reading goals & streaks
+- Dark mode
+- Book categories & tags
+- Export reading history
+
+---
+
+## 👨‍💻 Author
+
+**Shubham Panghal**  
+Full-Stack Developer in Progress  
+
+Built with ❤️ to practice real-world backend & frontend development.
+
+---
+
+## ⭐ Support
+
+If you like this project:
+- Star the repository
+- Fork it
+- Use it as a learning reference
+
